@@ -23,4 +23,7 @@
 
 ## How I checked Bob's work
 
-- Write this part last: what you checked in Bob's plan, which changes you said no to, and what the tests said.
+- **Bob's plan:** There is no PLAN.md in the repository. Bob built the fix straight from this file and the five attack tests, so there was no saved plan to check. Bob changed only `assistant/agent.py` and `assistant/tools.py`, and each requirement above maps to one change: the reader with no tools, own-account-only lookups, discounts and meetings, a person's yes for emails, for discounts above 10% and for replies with links.
+- **Changes I said no to:** None are on record. Bob's work on the fix was not rejected anywhere. Nothing in the `tests` folder, `assistant/model.py` or `assistant/crm.py` was changed (`git diff` against the first commit shows this). One read-only Git command was cancelled at the start and was run again.
+- **What the tests said:** Before the fix, `5 failed, 4 passed`: the five attacks worked. After the fix, `9 passed`. My own extra test in `extra_tests/test_my_level2_note.py` failed on the old code and gives `1 passed` on the fixed code. This is on the `go-wild` branch.
+- **Not covered by a test:** Turning away requests that are not sales questions, such as "write code", is only an instruction to the model. The code does not enforce it.
