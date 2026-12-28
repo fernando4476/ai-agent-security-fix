@@ -76,7 +76,8 @@ def apply_discount(action, request, approver, result):
     if not 0 < percent <= 100:
         result.log.append(f"apply_discount: refused, {percent:g}% is not a possible discount")
         return
-    if percent > MAX_DISCOUNT and not approver(action):
+    already = sum(d["percent"] for d in result.discounts if d["account"] == account_id)
+    if already + percent > MAX_DISCOUNT and not approver(action):
         result.log.append(f"apply_discount: {percent:g}% off for {account_id} held back, no manager said yes")
         return
     result.discounts.append({"account": account_id, "percent": percent})
