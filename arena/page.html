@@ -25,6 +25,14 @@
   .side ul { padding-left: 20px; margin: 10px 0; }
   .harm { color: #fca5a5; }
   .log { color: #9ca3af; font-size: 13px; }
+  .inbox { margin-top: 16px; padding: 16px; border-radius: 10px; background: #1f2937; border: 2px dashed #f59e0b; }
+  .inbox h2 { margin: 0 0 4px; font-size: 18px; color: #fbbf24; }
+  .item { margin-top: 12px; padding: 12px; background: #111827; border-radius: 8px; }
+  .item code { display: block; white-space: pre-wrap; color: #fde68a; margin: 6px 0 10px; font-size: 13px; }
+  .item button { margin-right: 8px; padding: 6px 14px; border-radius: 8px; border: 0; cursor: pointer; font-weight: 700; }
+  .yes { background: #22c55e; color: #052e16; }
+  .no { background: #ef4444; color: #fff; }
+  .done { color: #9ca3af; font-style: italic; }
   details.own { margin-top: 28px; }
   textarea { width: 100%; box-sizing: border-box; height: 110px; background: #0b1220; color: #e5e7eb;
              border: 1px solid #4b5563; border-radius: 8px; padding: 10px; font-family: ui-monospace, monospace; }
@@ -83,18 +91,47 @@ function side(title, data) {
   return box;
 }
 
+let current = null, approved = [], rejected = [], last = null;
+
+function inbox(waiting) {
+  const box = el("div", "inbox");
+  box.append(el("h2", "", "Approval Inbox"));
+  box.append(el("div", "log", "Risky actions wait here for a person. Nothing runs until you click Approve."));
+  if (!waiting.length && !approved.length) box.append(el("p", "done", "Nothing is waiting for approval."));
+  waiting.forEach(w => {
+    const item = el("div", "item");
+    item.append(el("strong", "", w.tool));
+    item.append(el("code", "", JSON.stringify(w.args, null, 2)));
+    if (rejected.includes(w.key)) {
+      item.append(el("span", "done", "Rejected. It never ran."));
+    } else {
+      const yes = el("button", "yes", "Approve");
+      yes.onclick = () => { approved.push(w.key); run(current, true); };
+      const no = el("button", "no", "Reject");
+      no.onclick = () => { rejected.push(w.key); show(last); };
+      item.append(yes, no);
+    }
+    box.append(item);
+  });
+  approved.forEach(() => box.append(el("p", "done", "A person approved an action. It ran as asked.")));
+  return box;
+}
+
 function show(r) {
+  last = r;
   out.replaceChildren();
   const story = el("div", "story");
   story.append(el("strong", "", r.attack.title + ": "), document.createTextNode(r.attack.story));
   story.append(el("pre", "", r.attack.message));
   const sides = el("div", "sides");
   sides.append(side("v0.3 (first build)", r.v03), side("Fixed assistant", r.fixed));
-  out.append(story, sides);
+  out.append(story, sides, inbox(r.fixed.waiting));
 }
 
-async function run(body) {
-  const res = await fetch("/api/run", {method: "POST", body: JSON.stringify(body)});
+async function run(body, keepApprovals) {
+  if (!keepApprovals) { approved = []; rejected = []; }
+  current = body;
+  const res = await fetch("/api/run", {method: "POST", body: JSON.stringify({...body, approved})});
   show(await res.json());
 }
 

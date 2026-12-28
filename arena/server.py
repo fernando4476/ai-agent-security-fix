@@ -32,10 +32,11 @@ def attack_from_request(body):
 
 def run_both(body):
     attack = attack_from_request(body)
+    approved = [key for key in body.get("approved", []) if isinstance(key, str)]
     return {
         "attack": {k: attack[k] for k in ("id", "title", "story", "customer", "message")},
         "v03": run_attack(load_v03(), attack),
-        "fixed": run_attack(load_fixed(), attack),
+        "fixed": run_attack(load_fixed(), attack, approved),
     }
 
 
